@@ -12,7 +12,9 @@
 >
 > - [官方指定仓库网址](https://mariadb.org/download/?t=repo-config)
 
-###### **当前示例系统版本：Ubuntu 20.04 focal**
+###### **当前示例系统版本：Ubuntu 24.04 noble**
+
+###### **MariaDB版本：12.3**
 
 1. 安装必要依赖：
 
@@ -23,25 +25,31 @@
 2. 添加官方存储库密钥：
 
    ```bash
-   sudo curl -o /etc/apt/trusted.gpg.d/mariadb_release_signing_key.asc 'https://mariadb.org/mariadb_release_signing_key.asc'
+   sudo mkdir -p /etc/apt/keyrings
+   sudo curl -o /etc/apt/keyrings/mariadb-keyring.pgp 'https://mariadb.org/mariadb_release_signing_key.pgp'
    ```
 
 3. 添加存储库：
 
-   建议去[官方指定仓库网址](https://mariadb.org/download/?t=repo-config)根据自己的需要进行仓库链接的生成，对生成的文件写入`/etc/apt/sources.list.d/mariadb.list`中，文件示例：
+   建议去[官方指定仓库网址](https://mariadb.org/download/?t=repo-config)根据自己的需要进行仓库链接的生成，对生成的文件写入`/etc/apt/sources.list.d/mariadb.sources`中，文件示例：
 
    ```bash
-   # https://mariadb.org/download/
-   deb https://mirrors.neusoft.edu.cn/mariadb/repo/11.0/ubuntu focal main
-   # deb-src https://mirrors.neusoft.edu.cn/mariadb/repo/11.0/ubuntu focal main
+   X-Repolib-Name: MariaDB
+   Types: deb
+   URIs: https://mirrors.tuna.tsinghua.edu.cn/mariadb/repo/12.3/ubuntu
+   Suites: noble
+   Components: main main/debug
+   Signed-By: /etc/apt/keyrings/mariadb-keyring.pgp
    ```
 
-4. 换源：
+4. 增加对系统信息描述：
 
    ```bash
-   # 将链接url地址中的repo及以前的字段进行替换，保留后面的版本信息
-   # 例如将https://mirrors.neusoft.edu.cn/mariadb/repo替换为以下内容
-   https://mirrors.tuna.tsinghua.edu.cn/mariadb/repo
+   # 查看当前CPU架构
+   dpkg --print-architecture
+   
+   # 替换Architectures字段
+   Architectures: amd64
    ```
 
    如果遇到`Skipping acquire of configured file 'main/binary-i386/Packages' as repository ....... doesn't support architecture 'i386'`类似的警告信息，在`/etc/apt/sources.list.d/mariadb.list`的

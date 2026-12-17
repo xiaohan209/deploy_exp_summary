@@ -45,13 +45,13 @@
       先添加存储库gpg公钥：
    
       ```shell
-      curl https://packages.gitlab.com/gpg.key | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/gitlab-runner.gpg > /dev/null
+      curl https://packages.gitlab.com/gpg.key | gpg --dearmor | sudo tee /etc/apt/keyrings/gitlab-runner.gpg > /dev/null
       ```
    
       将以下内容写入：
    
       ```shell
-      echo deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/trusted.gpg.d/gitlab-runner.gpg] https://mirrors.tuna.tsinghua.edu.cn/gitlab-runner/ubuntu $(lsb_release -c -s) main | sudo tee /etc/apt/sources.list.d/gitlab-runner.list > /dev/null
+      echo deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/gitlab-runner.gpg] https://mirrors.tuna.tsinghua.edu.cn/gitlab-runner/ubuntu $(lsb_release -c -s) main | sudo tee /etc/apt/sources.list.d/gitlab-runner.list > /dev/null
       ```
 
 
@@ -207,7 +207,7 @@
 需要替换签名：
 
 ```shell
-curl https://packages.gitlab.com/gpg.key 2> /dev/null | sudo gpg --dearmour -o /etc/apt/trusted.gpg.d/gitlab-runner.gpg - &>/dev/null
+curl https://packages.gitlab.com/gpg.key 2> /dev/null | sudo gpg --dearmour -o /etc/apt/keyrings/gitlab-runner.gpg - &>/dev/null
 ```
 
 
@@ -228,9 +228,9 @@ curl https://packages.gitlab.com/gpg.key 2> /dev/null | sudo gpg --dearmour -o /
 # 1. 列出所有apt-key，找到在trusted.gpg中出现的签名，复制末尾8位
 sudo apt-key list
 # 2.a 导出${}为找到的签名末8位
-sudo apt-key export ${signature} | sudo gpg --dearmour -o /etc/apt/trusted.gpg.d/gitlab-runner.gpg
+sudo apt-key export ${signature} | sudo gpg --dearmour -o /etc/apt/keyrings/gitlab-runner.gpg
 # 2.b 或者重新添加签名
-curl https://packages.gitlab.com/gpg.key 2> /dev/null | sudo gpg --dearmour -o /etc/apt/trusted.gpg.d/gitlab-runner.gpg - &>/dev/null
+curl https://packages.gitlab.com/gpg.key 2> /dev/null | sudo gpg --dearmour -o /etc/apt/keyrings/gitlab-runner.gpg - &>/dev/null
 # 3. 删除之前的签名${}内的为找到的签名末8位
 sudo apt-key --keyring /etc/apt/trusted.gpg del ${signature} 
 ```

@@ -29,14 +29,20 @@
 3. 添加清华源GPG密钥
 
    ```shell
-   curl -fsSL https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/ubuntu/gpg | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/docker-archive-keyring.gpg > /dev/null
+   curl -fsSL https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/ubuntu/gpg | gpg --dearmor | sudo tee /etc/apt/keyrings/docker.gpg > /dev/null
    ```
 
 4. 设置稳定存储库
 
    ```shell
-   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/trusted.gpg.d/docker-archive-keyring.gpg] https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/ubuntu \
+   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/ubuntu \
      $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+   
+   
+   echo \
+     "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/ubuntu \
+     "$(. /etc/os-release && echo "$VERSION_CODENAME")" stable" | \
+     sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
    ```
 
 5. 安装
@@ -322,7 +328,7 @@ $ ps aux |grep dnsmasq
 
 2. 使用[Red Hat 文档](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Deployment_Guide/s1-networkscripts-interfaces.html)手动配置 DNS 服务器 。
 
-### 允许通过防火墙访问远程 API 
+### 允许通过防火墙访问远程 API
 
 如果您在运行 Docker 的同一主机上运行防火墙，并且希望从另一台主机访问 Docker Remote API 并且启用了远程访问，则需要配置防火墙以允许 Docker 端口上的传入连接，默认为`2376`if TLS 加密传输已启用或`2375` 以其他方式启用。
 
@@ -339,7 +345,7 @@ $ ps aux |grep dnsmasq
   </direct>
   ```
 
-## `Your kernel does not support cgroup swap limit capabilities`
+### `Your kernel does not support cgroup swap limit capabilities`
 
 在 Ubuntu 或 Debian 主机上，使用映像时，您可能会看到类似于以下内容的消息。
 
@@ -370,3 +376,50 @@ WARNING: Your kernel does not support swap limit capabilities. Limitation discar
    如果您的 GRUB 配置文件的语法不正确，则会发生错误。在这种情况下，请重复步骤 2 和 3。
 
    更改在系统重新启动时生效。
+
+### 配置docker证书允许访问本地docker进程
+
+1. 工具安装：
+   ```bash
+   sudo apt-get update
+   sudo apt-get install openssl
+   ```
+
+2. 生成CA私钥和证书
+   ```bash
+   # 创建目录存储证书
+   mkdir -p /root/.docker
+   cd /root/.docker
+   # 生成CA私钥
+   openssl genrsa -out ca-key.pem 4096
+   # 生成CA证书
+   openssl req -new -x509 -days 365 -key ca-key.pem -sha256 -out ca.pem
+   # 设置文件权限（可选）
+   chmod 600 ca-key.pem
+   chmod 644 ca.pem
+   # 验证一下生成的证书（可选）
+   openssl x509 -in ca.pem -text -noout
+   ```
+
+3. 使用CA证书签名服务器和客户端证书
+   ```bash
+   openssl genrsa -out server-key.pem 4096
+   openssl req -subj "/CN=docker" -new -key server-key.pem -out server.csr
+   echo subjectAltName = DNS:docker,IP:127.0.0.1 > extfile.cnf
+   openssl x509 -req -days 365 -in server.csr -CA ca.pem -CAkey ca-key.pem -CAcreateserial -out server-cert.pem -extfile extfile.cnf
+   ```
+
+   
+
+4. 使用CA证书签发客户端私钥（如果有需要的话）
+   ```bash
+   openssl genrsa -out key.pem 4096
+   openssl req -subj "/CN=client" -new -key key.pem -out client.csr
+   echo extendedKeyUsage = clientAuth > extfile-client.cnf
+   openssl x509 -req -days 365 -in client.csr -CA ca.pem -CAkey ca-key.pem -CAcreateserial -out cert.pem -extfile extfile-client.cnf
+   ```
+
+   
+
+5. 生成的证书文件配置到Docker服务器和客户端内
+

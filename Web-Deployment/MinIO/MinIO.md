@@ -377,9 +377,43 @@ minio server http://node{1...16}.example.com/mnt/export{1...32} \
 
 
 
-
-
 ### 用户管理
 
 > [官方用户管理说明](https://docs.min.io/minio/baremetal/security/minio-identity-management/user-management.html)
 
+
+
+
+### 迁移备份
+
+使用mc客户端进行迁移备份
+
+1. 设置别名
+
+    ```bash
+    # 切换到客户端程序目录（即mc文件所在目录）
+    cd /usr/local/minio/bin
+    # 在新服务器B设置服务器A的别名
+    ./mc alias set minio_data_A http://11.11.11.110:9000 yourusername youruserpassword
+    # 在新服务器B设置服务器B的别名
+    ./mc alias set minio_data_B http://22.22.22.220:9000 yourusername youruserpassword
+    # 查看已设置的Minio服务器的别名，看到上面设置的两个别名在列出的列表中即OK
+    ./mc alias list
+    ```
+
+2. mc进行备份
+    ```bash
+    # 将服务器B上名为bucket-demo的桶的数据备份到/home/minio/backup/bucket-demo目录
+    ./mc cp --recursive minio_data_B/bucket-demo/ /home/minio/backup/bucket-demo
+    # 将服务器B上所有数据备份到/home/minio/backup/目录
+    ./mc cp --recursive minio_data_B /home/minio/backup
+    ```
+3. mc进行数据导入
+    ```bash
+    # 将/home/minio/backup/目录下的备份数据恢复到服务器B，注意备份文件目录路径需以'/'结尾
+    ./mc cp --recursive /home/minio/backup/ minio_data_B
+    # 将某个桶（比如：bucket-demo）的备份数据恢复到服务器B的指定桶（比如：bucket-demo2）中
+    ./mc cp --recursive /home/minio/backup/bucket-demo/ minio_data_B/bucket-demo2
+    ```
+
+    
